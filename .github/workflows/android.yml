@@ -1,3 +1,5 @@
+
+
 name: Build ASHFALL APK
 
 on:
@@ -14,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: zulu
           java-version: '17'
@@ -35,6 +37,23 @@ jobs:
       - name: Install Buildozer
         run: |
           pip install buildozer==1.6.0 cython==0.29.33
+
+      - name: Fix Android build-tools selection
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          path = Path(android.__file__)
+          source = path.read_text()
+          old = "version = package_name.split(';')[1]"
+
+          if old not in source:
+              raise SystemExit("Buildozer source pattern not found")
+
+          new = old + "\n        if '-' in version:\n            continue"
+          path.write_text(source.replace(old, new, 1))
+          PY
 
       - name: Build APK
         run: buildozer android debug

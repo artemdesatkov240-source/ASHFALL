@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -33,56 +33,22 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev \
             cmake libffi-dev libssl-dev
 
+      - name: Install Android SDK tools
+        run: |
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          cd "$ANDROID_HOME/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q commandlinetools-linux-11076708_latest.zip
+          mv cmdline-tools latest
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
       - name: Install Buildozer
         run: |
           pip install buildozer==1.6.0 cython==0.29.33
-
-      - name: Fix Buildozer Android tools selection
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import buildozer.targets.android as android
-
-          path = Path(android.__file__)
-          source = path.read_text()
-
-          start = source.index(
-              "    def _android_list_build_tools_versions(self):"
-          )
-          end = source.index(
-              "    def _android_update_sdk(", start
-          )
-
-          replacement = '''    def _android_list_build_tools_versions(self):
-              from packaging.version import parse
-
-              available_packages = self._sdkmanager('--list')
-              lines = available_packages[0].split('\\n')
-              versions = []
-
-              for line in lines:
-                  if not line.strip().startswith('build-tools;'):
-                      continue
-
-                  package_name = line.strip().split(' ')[0]
-                  if package_name.count(';') != 1:
-                      continue
-
-                  version = parse(package_name.split(';', 1)[1])
-
-                  if version.is_prerelease:
-                      continue
-
-                  versions.append(version)
-
-              return versions
-
-          '''
-
-          source = source[:start] + replacement + source[end:]
-          path.write_text(source)
-          print("Buildozer patch applied successfully")
-          PY
 
       - name: Build APK
         run: buildozer android debug

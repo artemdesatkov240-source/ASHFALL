@@ -6,7 +6,9 @@ package.domain = org.ashfallgame
 source.dir = .
 source.include_exts = py,json,kv,png,jpg,jpeg,atlas,ttf,wav,mp3,ogg
 version = 0.1
+
 requirements = python3,kivy==2.3.1
+
 orientation = landscape
 fullscreen = 1
 
@@ -19,8 +21,7 @@ android.skip_update = True
 android.accept_sdk_license = True
 
 p4a.bootstrap = sdl2
-p4a.branch = master
-p4a.commit = 5865575d81d53617784428ee29f57be2716311ea
+p4a.branch = develop
 
 [buildozer]
 log_level = 2
